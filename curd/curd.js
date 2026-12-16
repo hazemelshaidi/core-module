@@ -1,5 +1,3 @@
-//email Exists
-
 const http = require ('http')
 const fs = require ('fs')
 const path = require('path')
@@ -20,6 +18,10 @@ const saveuser = (users)=>{
 
 
 const server = http.createServer((req,res)=>{
+  const id = Number(req.url.split("/")[2])
+  
+  
+  //email exists
     if(req.url=="/adduser" && req.method=="POST"){
    let body = ' '
     req.on('data',(chunk)=>(body+=chunk))
@@ -40,11 +42,54 @@ const server = http.createServer((req,res)=>{
         
     })
     }
-    
-    
-    
-    
+  //id  
+    else if (req.url.startsWith("/users/") && req.method=="PATCH"){
+
+        let body = ' '
+    req.on('data',(chunk)=>(body+=chunk))
+    req.on('end',()=>{
+         const data = JSON.parse(body)
+        const users = readuser()
+        const i = users.findIndex((u)=> u.id ===id)
+        if (i ==-1){
+            res.writeHead(404)
+            return res.end("NOT FOUND")
+        }
+users [i] = {...users[i], ...data}
+saveuser(users)
+res.writeHead(200)
+res.end(JSON.stringify(users[i]))
+
+    })
+    }
+//delet
+    else if (req.url.startsWith("/users/") && req.method=="DELET"){
+
+        const users = readuser()
+        const newArray = users.filter((u)=> u.id !==id)
+
+          if (newArray.length === users.length){
+        res.writeHead(404)
+        return res.end("not find")
+    }
+    saveuser(newArray)
+    res.writeHead(204)
+    res.end()
     console.log(req.url ,req.method)
+    }
+    //get
+  else if (req.url == "/users" && req.method=="GET"){
+
+    res.setHeader("content-type","application/json")
+    res.end(JSON.stringify(readuser()))
+
+
+
+  }
+  else{
+    res.writeHead(404)
+     res.end(JSON.stringify({message :"ROUTE NOT FOUND"}))
+  }
  
 })
 
